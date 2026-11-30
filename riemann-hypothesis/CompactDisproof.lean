@@ -95,7 +95,10 @@ theorem compact_sandwich_collapses_to_1d_without_rank_force
     refine ⟨(m : Int) * (k₁ : Int) * dirCost₁, Int.le_refl _, ?_⟩
     omega
 
--- Audit via X-files's dependency cone linter that the file is non-vacuous:
+-- Audit & enforce strict non-vacuity across all three disproof theorems:
 #audit_theorem RiemannHypothesis.CompactDisproof.compact_eventually_bound_allows_arbitrary_finite_violation
+#assert_clean_cone RiemannHypothesis.CompactDisproof.compact_eventually_bound_allows_arbitrary_finite_violation
+#assert_clean_cone RiemannHypothesis.CompactDisproof.compact_stretched_exp_loses_at_finite_scale
+#assert_clean_cone RiemannHypothesis.CompactDisproof.compact_sandwich_collapses_to_1d_without_rank_force
 
 end RiemannHypothesis.CompactDisproof
