@@ -15,8 +15,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: leanprover/lean-action@v1
+        with:
+          use-github-cache: false
+          build: false
       - name: Build X-files & verify strict cone gates pass
-        run: lake build
+        run: |
+          lake update -R || true
+          lake build
 
   rh-target-strict-gate:
     name: Target RH Cone (#assert_clean_cone -> RED)
@@ -24,8 +29,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: leanprover/lean-action@v1
+        with:
+          use-github-cache: false
+          build: false
       - name: Build audit modules & probe extracted live-path geometry
         run: |
+          lake update -R || true
           lake build ScaffoldingAudit ExtractedVacuousGeometry
           cat > riemann-hypothesis/ProbeTargetCone.lean << 'EOF'
           import ScaffoldingAudit
