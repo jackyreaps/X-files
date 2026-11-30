@@ -1,0 +1,47 @@
+name: Strict Cone Gate (X-files Green vs Target Cone Red)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'riemann-hypothesis/ScaffoldingAudit.lean'
+      - 'riemann-hypothesis/CompactDisproof.lean'
+      - '.github/workflows/strict-cone-gate.yml'
+
+jobs:
+  xfiles-strict-gate:
+    name: X-files Disproofs (#assert_clean_cone -> GREEN)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan & Lean
+        run: |
+          curl https://githubusercontent.com -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+      - name: Build X-files & verify strict cone gates pass
+        run: |
+          lake build
+
+  rh-target-strict-gate:
+    name: Target RH Cone (#assert_clean_cone -> RED)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan & Lean
+        run: |
+          curl https://githubusercontent.com -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+      - name: Run #assert_clean_cone against extracted live-path geometry
+        run: |
+          cat > riemann-hypothesis/ProbeTargetCone.lean << 'EOF'
+          import ScaffoldingAudit
+          import ExtractedVacuousGeometry
+
+          /-- Simulates routing the extracted live-path `anyGeometry` into a root theorem. -/
+          theorem target_root_using_live_geometry : True := by
+            have _ := ExtractedVacuousGeometry.anyGeometry () () ()
+            trivial
+
+          #assert_clean_cone target_root_using_live_geometry
+          EOF
+          lake env lean riemann-hypothesis/ProbeTargetCone.lean
