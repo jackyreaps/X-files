@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 1
 
@@ -27,6 +27,7 @@ jobs:
 
       - name: Build X-files (all assertions run at elaboration)
         run: |
+          set -o pipefail
           lake update -R
           lake exe cache get || true
           lake build 2>&1 | tee xfiles_build.log
@@ -37,13 +38,14 @@ jobs:
         with:
           name: xfiles-build-log
           path: xfiles_build.log
+          if-no-files-found: warn
 
   rh-target-strict-gate:
     name: Target RH Cone (expect RED — proof not ready)
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 1
 
@@ -56,6 +58,7 @@ jobs:
 
       - name: Build audit modules & probe extracted live-path geometry
         run: |
+          set -o pipefail
           lake update -R
           lake exe cache get || true
           lake build
@@ -63,10 +66,10 @@ jobs:
           import ScaffoldingAudit
           import ExtractedVacuousGeometry
 
-          /-- Simulates routing the extracted live-path `anyGeometry` into a root theorem. -/
-          theorem target_root_using_live_geometry : True := by
-            have _ := ExtractedVacuousGeometry.anyGeometry () () ()
-            trivial
+          /-- Routes the extracted live-path `anyGeometry` into the theorem's signature & cone. -/
+          theorem target_root_using_live_geometry
+              (h : ExtractedVacuousGeometry.anyGeometry () () ()) :
+              ExtractedVacuousGeometry.anyGeometry () () () := h
 
           #assert_clean_cone target_root_using_live_geometry
           EOF
@@ -78,3 +81,4 @@ jobs:
         with:
           name: target-cone-probe
           path: probe_output.txt
+          if-no-files-found: warn
