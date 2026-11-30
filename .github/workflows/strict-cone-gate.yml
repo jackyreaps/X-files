@@ -10,33 +10,56 @@ on:
 
 jobs:
   xfiles-strict-gate:
-    name: X-files Disproofs (#assert_clean_cone -> GREEN)
+    name: X-files Disproofs (expect GREEN)
     runs-on: ubuntu-latest
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
-      - uses: leanprover/lean-action@v1
         with:
-          use-github-cache: false
-          build: false
-      - name: Build X-files & verify strict cone gates pass
+          fetch-depth: 1
+
+      - name: Install elan & toolchain
         run: |
-          lake update -R || true
-          lake build
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+
+      - name: Build X-files (all assertions run at elaboration)
+        run: |
+          lake update -R
+          lake exe cache get || true
+          lake build 2>&1 | tee xfiles_build.log
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xfiles-build-log
+          path: xfiles_build.log
 
   rh-target-strict-gate:
-    name: Target RH Cone (#assert_clean_cone -> RED)
+    name: Target RH Cone (expect RED — proof not ready)
     runs-on: ubuntu-latest
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
-      - uses: leanprover/lean-action@v1
         with:
-          use-github-cache: false
-          build: false
+          fetch-depth: 1
+
+      - name: Install elan & toolchain
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+
       - name: Build audit modules & probe extracted live-path geometry
         run: |
-          lake update -R || true
-          lake build ScaffoldingAudit ExtractedVacuousGeometry
-          cat > riemann-hypothesis/ProbeTargetCone.lean << 'EOF'
+          lake update -R
+          lake exe cache get || true
+          lake build
+          cat > riemann-hypothesis/ProbeTargetCone.lean <<'EOF'
           import ScaffoldingAudit
           import ExtractedVacuousGeometry
 
@@ -47,4 +70,11 @@ jobs:
 
           #assert_clean_cone target_root_using_live_geometry
           EOF
-          lake env lean riemann-hypothesis/ProbeTargetCone.lean
+          lake env lean riemann-hypothesis/ProbeTargetCone.lean 2>&1 | tee probe_output.txt
+
+      - name: Upload probe output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: target-cone-probe
+          path: probe_output.txt
