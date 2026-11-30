@@ -14,25 +14,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install elan & Lean
-        run: |
-          curl https://githubusercontent.com -sSf | sh -s -- -y --default-toolchain none
-          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+      - uses: leanprover/lean-action@v1
       - name: Build X-files & verify strict cone gates pass
-        run: |
-          lake build
+        run: lake build
 
   rh-target-strict-gate:
     name: Target RH Cone (#assert_clean_cone -> RED)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install elan & Lean
+      - uses: leanprover/lean-action@v1
+      - name: Build audit modules & probe extracted live-path geometry
         run: |
-          curl https://githubusercontent.com -sSf | sh -s -- -y --default-toolchain none
-          echo "$HOME/.elan/bin" >> $GITHUB_PATH
-      - name: Run #assert_clean_cone against extracted live-path geometry
-        run: |
+          lake build ScaffoldingAudit ExtractedVacuousGeometry
           cat > riemann-hypothesis/ProbeTargetCone.lean << 'EOF'
           import ScaffoldingAudit
           import ExtractedVacuousGeometry
